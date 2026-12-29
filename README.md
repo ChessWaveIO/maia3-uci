@@ -6,14 +6,14 @@
   <img alt="Inference: ONNX Runtime" src="https://img.shields.io/badge/inference-ONNX%20Runtime-005CED.svg?logo=onnx&logoColor=white">
   <img alt="Device: CPU | CUDA" src="https://img.shields.io/badge/device-CPU%20%7C%20CUDA-76B900.svg?logo=nvidia&logoColor=white">
   <a href="https://arxiv.org/abs/2605.19091"><img alt="Maia-3 ICLR 2026" src="https://img.shields.io/badge/Maia--3-ICLR%202026-b31b1b.svg?logo=arxiv&logoColor=white"></a>
-  <img alt="Version 1.0.1" src="https://img.shields.io/badge/version-1.0.1-success.svg">
+  <img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-success.svg">
 </p>
 
 A standalone [UCI](https://en.wikipedia.org/wiki/Universal_Chess_Interface) chess
 engine that plays **human-like** moves using the **Maia-3** neural networks,
 written in Rust with [ONNX Runtime](https://onnxruntime.ai/) for inference and
 optional **Syzygy** endgame tablebase support. No Python, no PyTorch and no
-model downloads at runtime: the release binaries carry the weights inside them.
+model downloads at runtime: each release binary carries its network inside it.
 
 Maia-3 is a move-prediction model, not a search engine: given a position, the
 moves that led to it and the Elo ratings of the two players, it predicts the
@@ -61,12 +61,21 @@ standard UCI `Threads` option and maps to ONNX Runtime's intra-op thread pool.
 Prebuilt bundles are attached to each
 [release](https://github.com/chesswaveio/maia3-uci/releases):
 
+There is one bundle per model, so you only download the network you want
+(`<model>` is `5m`, `23m` or `79m`):
+
 | Bundle | Runs on |
 | --- | --- |
-| `maia3-uci-<version>-linux-x86_64-cpu.tar.gz` | Linux, any x86-64 CPU |
-| `maia3-uci-<version>-linux-x86_64-gpu.tar.gz` | Linux, NVIDIA GPU (falls back to CPU) |
-| `maia3-uci-<version>-windows-x86_64-cpu.zip` | Windows, any x86-64 CPU |
-| `maia3-uci-<version>-windows-x86_64-gpu.zip` | Windows, NVIDIA GPU (falls back to CPU) |
+| `maia3-uci-<version>-<model>-linux-x86_64-cpu.tar.gz` | Linux, any x86-64 CPU |
+| `maia3-uci-<version>-<model>-linux-x86_64-gpu.tar.gz` | Linux, NVIDIA GPU (falls back to CPU) |
+| `maia3-uci-<version>-<model>-windows-x86_64-cpu.zip` | Windows, any x86-64 CPU |
+| `maia3-uci-<version>-<model>-windows-x86_64-gpu.zip` | Windows, NVIDIA GPU (falls back to CPU) |
+
+Approximate CPU download sizes: `5m` 45 MB, `23m` 110 MB, `79m` 320 MB (the
+network weights do not compress). The GPU bundles add about 60 MB of ONNX
+Runtime CUDA libraries. Each binary embeds exactly one network and uses it by
+default; to use another, download that bundle, or put `maia3-<model>.onnx` in
+a `models/` folder next to the binary and set the `Model` option.
 
 The Linux bundles need glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40
 and later).
@@ -102,12 +111,13 @@ The binary is `target/release/maia3-uci`. Built this way it loads
 To drop the engine into another app, build it and run the bundler:
 
 ```sh
-cargo build --release --features cuda,embed-weights
-./scripts/make-bundle.sh        # -> dist/maia3-uci-gpu/
+cargo build --release --features cuda,embed-23m
+MODEL=23m ./scripts/make-bundle.sh   # -> dist/maia3-uci-gpu/
 ```
 
-With `embed-weights` all three models are compiled into the binary (use
-`embed-5m`, `embed-23m` and/or `embed-79m` to pick a subset), and the ONNX
+With `embed-5m`, `embed-23m` or `embed-79m` that model is compiled into the
+binary (the releases embed one per bundle; `embed-weights` embeds all three,
+about 425 MB), and the ONNX
 Runtime core is statically linked, so **the bare binary is fully
 self-contained** — copied on its own it runs the real engine on CPU. The bundle
 adds the ONNX Runtime CUDA provider libraries with `$ORIGIN` RPATHs baked in, so
@@ -164,7 +174,7 @@ ignored — there is nothing to search.
 
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `Model` | combo | `5m` | Which model to use: `5m`, `23m` or `79m`. |
+| `Model` | combo | embedded model | Which model to use: `5m`, `23m` or `79m`. Defaults to the one built into the binary (`5m` when none is). |
 | `ModelDir` | string | `models` | Directory containing `maia3-<model>.onnx` (ignored when weights are embedded and no file is found). |
 | `Device` | combo | `auto` | `auto` (GPU if available, else CPU), `cpu`, or `cuda`/`cuda:N`. |
 | `Threads` | spin | `1` | ONNX Runtime intra-op threads (per forward pass). |

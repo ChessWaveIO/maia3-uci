@@ -80,7 +80,12 @@ jobs:
 
   linux-cpu:
     needs: setup
-    # Pinned: the binary inherits the runner\'s glibc as its minimum. ubuntu-latest
+    # One bundle per model: each binary embeds exactly one network.
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ["5m", "23m", "79m"]
+    # Pinned: the binary inherits the runner's glibc as its minimum. ubuntu-latest
     # (26.04, glibc 2.43) produced binaries that do not start on Ubuntu 24.04.
     runs-on: ubuntu-24.04
     steps:
@@ -94,7 +99,7 @@ jobs:
       - name: Test
         run: cargo test --release
       - name: Build (CPU, weights embedded)
-        run: cargo build --release --features embed-weights
+        run: cargo build --release --features embed-${{ matrix.model }}
       # End-to-end smoke test of the binary that is about to be shipped: drive
       # it over UCI through real games and compare every move with the
       # reference Python engine running the original PyTorch checkpoints.
@@ -106,7 +111,7 @@ jobs:
       - name: Smoke test (release binary vs PyTorch reference)
         run: |
           pip install --extra-index-url https://download.pytorch.org/whl/cpu -r python/requirements.txt
-          python python/smoke_test.py --type all --engine target/release/maia3-uci
+          python python/smoke_test.py --type ${{ matrix.model }} --engine target/release/maia3-uci
       - name: Check glibc requirement
         run: |
           need="$(objdump -T target/release/maia3-uci | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n1)"
@@ -115,23 +120,28 @@ jobs:
       - name: Package
         shell: bash
         run: |
-          name="maia3-uci-${{ needs.setup.outputs.version }}-linux-x86_64-cpu"
+          name="maia3-uci-${{ needs.setup.outputs.version }}-${{ matrix.model }}-linux-x86_64-cpu"
           mkdir -p "dist/$name"
           cp target/release/maia3-uci "dist/$name/"
           # Include any ORT shared libs that ended up alongside the binary; the
           # CPU build is normally self-contained, so this is just defensive.
           cp target/release/libonnxruntime*.so "dist/$name/" 2>/dev/null || true
-          cp LICENSE NOTICE README.md models/MODEL_CARD-*.md "dist/$name/"
+          cp LICENSE NOTICE README.md models/MODEL_CARD-${{ matrix.model }}.md "dist/$name/"
           tar -C dist -czf "$name.tar.gz" "$name"
           ls -lh "$name.tar.gz"
       - uses: actions/upload-artifact@v4
         with:
-          name: bundle-linux-cpu
+          name: bundle-linux-cpu-${{ matrix.model }}
           path: "*.tar.gz"
 
   linux-gpu:
     needs: setup
-    # Pinned: the binary inherits the runner\'s glibc as its minimum. ubuntu-latest
+    # One bundle per model: each binary embeds exactly one network.
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ["5m", "23m", "79m"]
+    # Pinned: the binary inherits the runner's glibc as its minimum. ubuntu-latest
     # (26.04, glibc 2.43) produced binaries that do not start on Ubuntu 24.04.
     runs-on: ubuntu-24.04
     steps:
@@ -144,20 +154,25 @@ jobs:
       - name: Install patchelf
         run: sudo apt-get update && sudo apt-get install -y patchelf
       - name: Build (CUDA, weights embedded)
-        run: cargo build --release --features cuda,embed-weights
+        run: cargo build --release --features cuda,embed-${{ matrix.model }}
       - name: Assemble bundle
         run: |
-          name="maia3-uci-${{ needs.setup.outputs.version }}-linux-x86_64-gpu"
-          OUT="dist/$name" ./scripts/make-bundle.sh
+          name="maia3-uci-${{ needs.setup.outputs.version }}-${{ matrix.model }}-linux-x86_64-gpu"
+          OUT="dist/$name" MODEL=${{ matrix.model }} ./scripts/make-bundle.sh
           tar -C dist -czf "$name.tar.gz" "$name"
           ls -lh "$name.tar.gz"
       - uses: actions/upload-artifact@v4
         with:
-          name: bundle-linux-gpu
+          name: bundle-linux-gpu-${{ matrix.model }}
           path: "*.tar.gz"
 
   windows-cpu:
     needs: setup
+    # One bundle per model: each binary embeds exactly one network.
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ["5m", "23m", "79m"]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -167,26 +182,31 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.96.0
       - uses: Swatinem/rust-cache@v2
       - name: Build (CPU, weights embedded)
-        run: cargo build --release --features embed-weights
+        run: cargo build --release --features embed-${{ matrix.model }}
       - name: Package
         shell: pwsh
         run: |
-          $name = "maia3-uci-${{ needs.setup.outputs.version }}-windows-x86_64-cpu"
+          $name = "maia3-uci-${{ needs.setup.outputs.version }}-${{ matrix.model }}-windows-x86_64-cpu"
           New-Item -ItemType Directory -Force -Path "dist/$name" | Out-Null
           Copy-Item target/release/maia3-uci.exe "dist/$name/"
           # ort's copy-dylibs drops onnxruntime.dll next to the exe; ship it.
           Get-ChildItem target/release/*.dll | ForEach-Object { Copy-Item $_.FullName "dist/$name/" }
           Copy-Item LICENSE,NOTICE,README.md "dist/$name/"
-          Get-ChildItem models/MODEL_CARD-*.md | ForEach-Object { Copy-Item $_.FullName "dist/$name/" }
+          Copy-Item models/MODEL_CARD-${{ matrix.model }}.md "dist/$name/"
           Compress-Archive -Path "dist/$name" -DestinationPath "$name.zip"
           Get-Item "$name.zip" | Select-Object Name,Length
       - uses: actions/upload-artifact@v4
         with:
-          name: bundle-windows-cpu
+          name: bundle-windows-cpu-${{ matrix.model }}
           path: "*.zip"
 
   windows-gpu:
     needs: setup
+    # One bundle per model: each binary embeds exactly one network.
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ["5m", "23m", "79m"]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -196,17 +216,18 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.96.0
       - uses: Swatinem/rust-cache@v2
       - name: Build (CUDA, weights embedded)
-        run: cargo build --release --features cuda,embed-weights
+        run: cargo build --release --features cuda,embed-${{ matrix.model }}
       - name: Assemble bundle
         shell: pwsh
         run: |
-          $name = "maia3-uci-${{ needs.setup.outputs.version }}-windows-x86_64-gpu"
+          $name = "maia3-uci-${{ needs.setup.outputs.version }}-${{ matrix.model }}-windows-x86_64-gpu"
+          $env:MODEL = "${{ matrix.model }}"
           pwsh scripts/make-bundle.ps1 -Out "dist/$name"
           Compress-Archive -Path "dist/$name" -DestinationPath "$name.zip"
           Get-Item "$name.zip" | Select-Object Name,Length
       - uses: actions/upload-artifact@v4
         with:
-          name: bundle-windows-gpu
+          name: bundle-windows-gpu-${{ matrix.model }}
           path: "*.zip"
 
   release:
@@ -218,7 +239,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: artifacts
-          pattern: bundle-* # the four bundles, not the onnx-weights artifact
+          pattern: bundle-* # the twelve bundles, not the onnx-weights artifact
           merge-multiple: true
       - name: Download model cards
         uses: actions/download-artifact@v4

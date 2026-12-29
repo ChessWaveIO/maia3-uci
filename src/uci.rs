@@ -19,7 +19,12 @@ use crate::syzygy::{Syzygy, TbWdl};
 
 const NAME: &str = "Maia3-UCI";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
-const DEFAULT_MODEL: &str = "5m";
+/// The model used until `setoption name Model` says otherwise: the embedded
+/// one in a single-model release build (the smallest if several are embedded),
+/// else `5m`, loaded from `ModelDir`.
+fn default_model() -> &'static str {
+    MODEL_KINDS.iter().copied().find(|k| embedded_weights(k).is_some()).unwrap_or("5m")
+}
 
 pub struct Engine {
     pos: Position,
@@ -58,7 +63,7 @@ impl Default for Engine {
             pos,
             history,
             model_dir: PathBuf::from("models"),
-            model_kind: DEFAULT_MODEL.to_string(),
+            model_kind: default_model().to_string(),
             device: Device::Auto,
             threads: 1,
             self_elo: 1500,
@@ -115,7 +120,7 @@ impl Engine {
         writeln!(out, "id name {NAME} {VERSION}")?;
         writeln!(out, "id author chesswave (Maia-3 by CSSLab)")?;
         let vars: String = MODEL_KINDS.iter().map(|k| format!(" var {k}")).collect();
-        writeln!(out, "option name Model type combo default {DEFAULT_MODEL}{vars}")?;
+        writeln!(out, "option name Model type combo default {}{vars}", default_model())?;
         writeln!(out, "option name ModelDir type string default models")?;
         writeln!(out, "option name Device type combo default auto var auto var cpu var cuda")?;
         writeln!(out, "option name Threads type spin default 1 min 1 max 64")?;

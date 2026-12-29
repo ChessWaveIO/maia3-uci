@@ -34,7 +34,8 @@ Copy-Item (Join-Path $root "scripts/INSTALL.md") $Out
 Copy-Item (Join-Path $root "LICENSE") $Out
 Copy-Item (Join-Path $root "NOTICE") $Out
 Copy-Item (Join-Path $root "README.md") $Out
-Get-ChildItem (Join-Path $root "models/MODEL_CARD-*.md") | ForEach-Object { Copy-Item $_.FullName $Out }
+$cards = if ($env:MODEL) { "models/MODEL_CARD-$($env:MODEL).md" } else { "models/MODEL_CARD-*.md" }
+Get-ChildItem (Join-Path $root $cards) | ForEach-Object { Copy-Item $_.FullName $Out }
 
 Write-Host ""
 Write-Host "bundle ready: $Out"

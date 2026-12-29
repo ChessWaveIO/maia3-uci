@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Assemble the GPU (CUDA) bundle for maia3-uci.
 #
-#   cargo build --release --features cuda,embed-weights
-#   ./scripts/make-bundle.sh
+#   cargo build --release --features cuda,embed-23m
+#   MODEL=23m ./scripts/make-bundle.sh
 #
 # Produces $OUT (default dist/maia3-uci-gpu/) containing the binary (with the
 # model weights compiled in), the ONNX Runtime CUDA provider libraries, the
@@ -43,7 +43,8 @@ for so in "$OUT"/*.so; do [ -e "$so" ] && patchelf --set-rpath '$ORIGIN' "$so"; 
 cp "$ROOT/scripts/run.sh" "$OUT/run.sh"
 cp "$ROOT/scripts/INSTALL.md" "$OUT/INSTALL.md"
 cp "$ROOT/LICENSE" "$ROOT/NOTICE" "$ROOT/README.md" "$OUT/"
-cp "$ROOT"/models/MODEL_CARD-*.md "$OUT/"
+# MODEL=5m|23m|79m ships only that model's card (single-model bundles).
+cp "$ROOT"/models/MODEL_CARD-${MODEL:-*}.md "$OUT/"
 chmod +x "$OUT/maia3-uci" "$OUT/run.sh"
 
 echo
