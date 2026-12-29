@@ -316,6 +316,23 @@ The suite checks Rust against the Python reference:
 Golden fixtures are generated from the original PyTorch checkpoints by
 `python/gen_fixtures.py` and stored in `tests/fixtures/`.
 
+### Smoke test against PyTorch
+
+`python/smoke_test.py` plays seeded games across a spread of ratings and, at
+every position, checks that ONNX Runtime and the original PyTorch model agree
+on the move probabilities, win/draw/loss and chosen move. Given a built binary
+it also drives `maia3-uci` over UCI through the same games and compares each
+move (and its reported win/draw/loss) with the reference Python engine:
+
+```sh
+python python/smoke_test.py                                   # ONNX vs PyTorch
+python python/smoke_test.py --engine target/release/maia3-uci # + the engine, end to end
+```
+
+The release workflow runs both before publishing. One difference is deliberate:
+when a move ends the game the engine reports the actual result (`wdl 1000 0 0`
+for checkmate) rather than the model's opinion of a finished game.
+
 ## Licensing
 
 This project is licensed under the
