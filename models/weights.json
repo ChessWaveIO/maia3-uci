@@ -1,0 +1,23 @@
+{
+  "23m": {
+    "file": "maia3-23m.pt",
+    "onnx_sha256": "d8184998f4846be04823d60479ad664a00f6249f060789dbb53b6894b51de2ba",
+    "repo": "UofTCSSLab/Maia3-23M",
+    "revision": "51a0145a8178046f7de23119160b136672deeb2b",
+    "sha256": "bce6cd1af5f0399ac7eed33fabb7a6a2ef6193662c2740f262bf93af7bfb3569"
+  },
+  "5m": {
+    "file": "maia3-5m.pt",
+    "onnx_sha256": "68afc863c1bc0154b93afa2436072c8958da51c41158b3336a833628c14afda2",
+    "repo": "UofTCSSLab/Maia3-5M",
+    "revision": "b6559de2398d7140b985f28fd2c19fb5e47ddabe",
+    "sha256": "ba14208b2992d85502f5fb501934abf6aaaeb355e9f3fdf90e326911f562524f"
+  },
+  "79m": {
+    "file": "maia3-79m.pt",
+    "onnx_sha256": "695abbce8b449d8f006ba97a47a761102a3d441c5ca91abe3df0277378a8b024",
+    "repo": "UofTCSSLab/Maia3-79M",
+    "revision": "a107d6ceb7b298cb04ae1da4edffe2939858b894",
+    "sha256": "3fc6181d5db789b45a15305732148757ae74efa3e0028e81ba335b462dac45c2"
+  }
+}

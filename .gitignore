@@ -1,0 +1,23 @@
+/target
+**/*.rs.bk
+
+# Exported ONNX weights. These are build inputs regenerated from the pinned
+# upstream checkpoints by python/export_onnx.py (CI does this on every release),
+# so they are not committed. models/weights.json records their provenance.
+/models/*.onnx
+
+# Python export environment / caches
+__pycache__/
+*.pyc
+/python/.venv/
+
+# Local Syzygy tablebases (users provide their own)
+/syzygy/
+*.rtbw
+*.rtbz
+
+# Claude Code local harness config
+/.claude/
+
+# Packaged install bundle (build artifact)
+/dist/

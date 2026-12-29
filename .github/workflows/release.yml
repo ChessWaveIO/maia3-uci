@@ -1,0 +1,213 @@
+name: release
+
+# Push a tag like v1.0.0 to build every bundle and publish a GitHub Release.
+# Triggering manually (workflow_dispatch) builds and uploads the artifacts but
+# does not publish a release — handy for validating the pipeline on a branch.
+#
+# Weights: the ONNX models are not stored in this repository. The `setup` job
+# downloads the official Maia-3 checkpoints from Hugging Face (pinned revision +
+# SHA-256 in python/export_onnx.py), converts them to ONNX exactly ONCE, checks
+# the result against PyTorch, and hands the .onnx files and their generated
+# model cards to every build job as a CI artifact.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  # Fathom's tbprobe.c uses C11 <stdatomic.h>. MSVC needs both /std:c11 and
+  # /experimental:c11atomics to enable C atomic support (otherwise: "C atomics
+  # require C11 or later" / "C atomic support is not enabled"). Applied to the
+  # cc-rs build of fathom-syzygy-sys; ignored by the Linux (gnu) targets.
+  CFLAGS_x86_64_pc_windows_msvc: /std:c11 /experimental:c11atomics
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      is_release: ${{ steps.v.outputs.is_release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            echo "is_release=true" >> "$GITHUB_OUTPUT"
+            cargo_version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+            if [[ "$version" != "$cargo_version" ]]; then
+              echo "::error::tag v$version does not match Cargo.toml version $cargo_version" >&2
+              exit 1
+            fi
+          else
+            version="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)-dev"
+            echo "is_release=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "building version $version"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: python/requirements.txt
+      - name: Install export dependencies
+        run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r python/requirements.txt
+      # The one and only weight conversion — shared with every build job below.
+      - name: Export Maia-3 checkpoints to ONNX (once)
+        run: python python/export_onnx.py --type all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: onnx-weights
+          retention-days: 1
+          path: |
+            models/maia3-5m.onnx
+            models/maia3-23m.onnx
+            models/maia3-79m.onnx
+            models/MODEL_CARD-5m.md
+            models/MODEL_CARD-23m.md
+            models/MODEL_CARD-79m.md
+            models/weights.json
+
+  linux-cpu:
+    needs: setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore ONNX weights
+        uses: actions/download-artifact@v4
+        with: { name: onnx-weights, path: models }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # Parity tests: Rust encoding + ONNX inference vs the PyTorch reference.
+      - name: Test
+        run: cargo test --release
+      - name: Build (CPU, weights embedded)
+        run: cargo build --release --features embed-weights
+      - name: Package
+        shell: bash
+        run: |
+          name="maia3-uci-${{ needs.setup.outputs.version }}-linux-x86_64-cpu"
+          mkdir -p "dist/$name"
+          cp target/release/maia3-uci "dist/$name/"
+          # Include any ORT shared libs that ended up alongside the binary; the
+          # CPU build is normally self-contained, so this is just defensive.
+          cp target/release/libonnxruntime*.so "dist/$name/" 2>/dev/null || true
+          cp LICENSE NOTICE README.md models/MODEL_CARD-*.md "dist/$name/"
+          tar -C dist -czf "$name.tar.gz" "$name"
+          ls -lh "$name.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle-linux-cpu
+          path: "*.tar.gz"
+
+  linux-gpu:
+    needs: setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore ONNX weights
+        uses: actions/download-artifact@v4
+        with: { name: onnx-weights, path: models }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install patchelf
+        run: sudo apt-get update && sudo apt-get install -y patchelf
+      - name: Build (CUDA, weights embedded)
+        run: cargo build --release --features cuda,embed-weights
+      - name: Assemble bundle
+        run: |
+          name="maia3-uci-${{ needs.setup.outputs.version }}-linux-x86_64-gpu"
+          OUT="dist/$name" ./scripts/make-bundle.sh
+          tar -C dist -czf "$name.tar.gz" "$name"
+          ls -lh "$name.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle-linux-gpu
+          path: "*.tar.gz"
+
+  windows-cpu:
+    needs: setup
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore ONNX weights
+        uses: actions/download-artifact@v4
+        with: { name: onnx-weights, path: models }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build (CPU, weights embedded)
+        run: cargo build --release --features embed-weights
+      - name: Package
+        shell: pwsh
+        run: |
+          $name = "maia3-uci-${{ needs.setup.outputs.version }}-windows-x86_64-cpu"
+          New-Item -ItemType Directory -Force -Path "dist/$name" | Out-Null
+          Copy-Item target/release/maia3-uci.exe "dist/$name/"
+          # ort's copy-dylibs drops onnxruntime.dll next to the exe; ship it.
+          Get-ChildItem target/release/*.dll | ForEach-Object { Copy-Item $_.FullName "dist/$name/" }
+          Copy-Item LICENSE,NOTICE,README.md "dist/$name/"
+          Get-ChildItem models/MODEL_CARD-*.md | ForEach-Object { Copy-Item $_.FullName "dist/$name/" }
+          Compress-Archive -Path "dist/$name" -DestinationPath "$name.zip"
+          Get-Item "$name.zip" | Select-Object Name,Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle-windows-cpu
+          path: "*.zip"
+
+  windows-gpu:
+    needs: setup
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore ONNX weights
+        uses: actions/download-artifact@v4
+        with: { name: onnx-weights, path: models }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build (CUDA, weights embedded)
+        run: cargo build --release --features cuda,embed-weights
+      - name: Assemble bundle
+        shell: pwsh
+        run: |
+          $name = "maia3-uci-${{ needs.setup.outputs.version }}-windows-x86_64-gpu"
+          pwsh scripts/make-bundle.ps1 -Out "dist/$name"
+          Compress-Archive -Path "dist/$name" -DestinationPath "$name.zip"
+          Get-Item "$name.zip" | Select-Object Name,Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle-windows-gpu
+          path: "*.zip"
+
+  release:
+    needs: [setup, linux-cpu, linux-gpu, windows-cpu, windows-gpu]
+    if: needs.setup.outputs.is_release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download bundles
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: bundle-* # the four bundles, not the onnx-weights artifact
+          merge-multiple: true
+      - name: Download model cards
+        uses: actions/download-artifact@v4
+        with:
+          name: onnx-weights
+          path: weights
+      - name: List artifacts
+        run: ls -lhR artifacts weights
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            artifacts/*.tar.gz
+            artifacts/*.zip
+            weights/MODEL_CARD-*.md

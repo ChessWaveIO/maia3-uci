@@ -1,0 +1,30 @@
+maia3-uci
+Copyright (C) 2026 chesswave
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License, version 3, as published by
+the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+LICENSE file for the full text.
+
+Complete corresponding source code for every released binary, including the
+scripts that convert the model weights, is available at
+https://github.com/chesswaveio/maia3-uci (use the tag matching the version the
+engine reports in `id name`).
+
+This program incorporates or derives from:
+
+- Maia-3 (model architecture, weights and reference inference code)
+  Copyright (C) CSSLab, University of Toronto. AGPL-3.0.
+  https://github.com/CSSLab/maia3 - https://huggingface.co/collections/MaiaChess/maia3
+  The ONNX weights embedded in release binaries are a format conversion of the
+  published Maia-3 checkpoints; see the MODEL_CARD-*.md files for the exact
+  upstream revisions and checksums. The board/move encoding in src/encoding.rs
+  and src/moves.rs is a re-implementation of the reference Python code.
+
+- maia2-uci (UCI front-end, ONNX Runtime integration, Syzygy support)
+  Copyright (c) 2026 chesswave. MIT License; see LICENSE-maia2-uci-MIT.
+  https://github.com/chesswaveio/maia2-uci
+
+- Fathom Syzygy probing code (via the `fathom-syzygy` crate) - MIT.
+- `chess` move generation crate - MIT.
+- `ort` / ONNX Runtime - MIT / Apache-2.0.

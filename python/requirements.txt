@@ -1,0 +1,12 @@
+# Environment for python/export_onnx.py and python/gen_fixtures.py.
+# Install the CPU build of PyTorch:
+#   pip install --extra-index-url https://download.pytorch.org/whl/cpu -r python/requirements.txt
+torch==2.16.0
+onnx==1.24.0
+onnxruntime==1.32.0
+onnxscript==0.7.2
+numpy==2.6.0
+chess==1.11.2
+huggingface_hub==2.8.0
+# The reference Maia-3 implementation (AGPL-3.0), pinned to an exact commit.
+maia3 @ git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2

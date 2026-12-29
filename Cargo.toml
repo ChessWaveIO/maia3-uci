@@ -1,0 +1,49 @@
+[package]
+name = "maia3-uci"
+version = "1.0.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "Standalone UCI chess engine running the Maia-3 human-like model via ONNX Runtime"
+repository = "https://github.com/chesswaveio/maia3-uci"
+readme = "README.md"
+
+[[bin]]
+name = "maia3-uci"
+path = "src/main.rs"
+
+[dependencies]
+chess = "3.2"
+# ONNX Runtime bindings. We download prebuilt ORT binaries and use rustls for
+# the download (no system OpenSSL dependency).
+ort = { version = "=2.0.0-rc.12", default-features = false, features = [
+    "std",
+    "download-binaries",
+    "tls-rustls",
+    "copy-dylibs",
+    "api-24",
+] }
+fathom-syzygy = "0.1"
+anyhow = "1"
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[features]
+default = []
+# Compile ONNX weights into the binary so it is fully self-contained (no
+# external model files needed). One feature per model size; `embed-weights`
+# embeds all three and is what the release bundles use. The .onnx files must
+# exist under models/ first (see python/export_onnx.py).
+embed-5m = []
+embed-23m = []
+embed-79m = []
+embed-weights = ["embed-5m", "embed-23m", "embed-79m"]
+# Enable NVIDIA CUDA execution. Requires a CUDA-capable ONNX Runtime + drivers.
+cuda = ["ort/cuda"]
+# Enable the TensorRT execution provider (implies the CUDA toolchain).
+tensorrt = ["ort/tensorrt", "ort/cuda"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
