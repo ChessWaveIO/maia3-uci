@@ -6,7 +6,7 @@
   <img alt="Inference: ONNX Runtime" src="https://img.shields.io/badge/inference-ONNX%20Runtime-005CED.svg?logo=onnx&logoColor=white">
   <img alt="Device: CPU | CUDA" src="https://img.shields.io/badge/device-CPU%20%7C%20CUDA-76B900.svg?logo=nvidia&logoColor=white">
   <a href="https://arxiv.org/abs/2605.19091"><img alt="Maia-3 ICLR 2026" src="https://img.shields.io/badge/Maia--3-ICLR%202026-b31b1b.svg?logo=arxiv&logoColor=white"></a>
-  <img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-success.svg">
+  <img alt="Version 1.0.1" src="https://img.shields.io/badge/version-1.0.1-success.svg">
 </p>
 
 A standalone [UCI](https://en.wikipedia.org/wiki/Universal_Chess_Interface) chess
@@ -67,6 +67,9 @@ Prebuilt bundles are attached to each
 | `maia3-uci-<version>-linux-x86_64-gpu.tar.gz` | Linux, NVIDIA GPU (falls back to CPU) |
 | `maia3-uci-<version>-windows-x86_64-cpu.zip` | Windows, any x86-64 CPU |
 | `maia3-uci-<version>-windows-x86_64-gpu.zip` | Windows, NVIDIA GPU (falls back to CPU) |
+
+The Linux bundles need glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40
+and later).
 
 Unpack and point your GUI at `maia3-uci` (`maia3-uci.exe` on Windows). The GPU
 bundles include [`INSTALL.md`](scripts/INSTALL.md) with the CUDA requirements.

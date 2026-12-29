@@ -80,7 +80,9 @@ jobs:
 
   linux-cpu:
     needs: setup
-    runs-on: ubuntu-latest
+    # Pinned: the binary inherits the runner\'s glibc as its minimum. ubuntu-latest
+    # (26.04, glibc 2.43) produced binaries that do not start on Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Restore ONNX weights
@@ -105,6 +107,11 @@ jobs:
         run: |
           pip install --extra-index-url https://download.pytorch.org/whl/cpu -r python/requirements.txt
           python python/smoke_test.py --type all --engine target/release/maia3-uci
+      - name: Check glibc requirement
+        run: |
+          need="$(objdump -T target/release/maia3-uci | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n1)"
+          echo "binary requires $need"
+          [ "$(printf '%s\n' "$need" GLIBC_2.39 | sort -V | tail -n1)" = GLIBC_2.39 ] || { echo "glibc requirement too new" >&2; exit 1; }
       - name: Package
         shell: bash
         run: |
@@ -124,7 +131,9 @@ jobs:
 
   linux-gpu:
     needs: setup
-    runs-on: ubuntu-latest
+    # Pinned: the binary inherits the runner\'s glibc as its minimum. ubuntu-latest
+    # (26.04, glibc 2.43) produced binaries that do not start on Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Restore ONNX weights
