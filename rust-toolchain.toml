@@ -1,4 +1,7 @@
-# ort 2.x (ONNX Runtime bindings) requires rustc >= 1.88. Pin this project to
-# stable so it builds regardless of the machine's default toolchain.
+# Pinned, not "stable": ort-sys 2.0.0-rc.12 places the ONNX Runtime provider
+# libraries next to the binary by walking up from Cargo's OUT_DIR, which breaks
+# under the build-directory layout of newer Cargo releases (the libraries land
+# in target/release/build and the build script panics). ort also needs
+# rustc >= 1.88. Bump this together with the `ort` dependency.
 [toolchain]
-channel = "stable"
+channel = "1.96.0"

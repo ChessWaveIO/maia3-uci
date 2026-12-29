@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL v3" src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg"></a>
-  <img alt="Rust" src="https://img.shields.io/badge/rust-stable-orange.svg?logo=rust&logoColor=white">
+  <img alt="Rust" src="https://img.shields.io/badge/rust-1.96-orange.svg?logo=rust&logoColor=white">
   <img alt="Inference: ONNX Runtime" src="https://img.shields.io/badge/inference-ONNX%20Runtime-005CED.svg?logo=onnx&logoColor=white">
   <img alt="Device: CPU | CUDA" src="https://img.shields.io/badge/device-CPU%20%7C%20CUDA-76B900.svg?logo=nvidia&logoColor=white">
   <a href="https://arxiv.org/abs/2605.19091"><img alt="Maia-3 ICLR 2026" src="https://img.shields.io/badge/Maia--3-ICLR%202026-b31b1b.svg?logo=arxiv&logoColor=white"></a>
@@ -73,8 +73,8 @@ bundles include [`INSTALL.md`](scripts/INSTALL.md) with the CUDA requirements.
 
 ## Building
 
-Requires a Rust toolchain (this repo pins `stable` via `rust-toolchain.toml`,
-because `ort` needs rustc ≥ 1.88). ONNX Runtime binaries are downloaded
+Requires a Rust toolchain; `rust-toolchain.toml` pins the exact version the
+releases are built with, and rustup installs it automatically. ONNX Runtime binaries are downloaded
 automatically by the `ort` crate at build time.
 
 The ONNX weights are **not stored in this repository**; generate them first

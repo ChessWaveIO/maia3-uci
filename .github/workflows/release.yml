@@ -86,17 +86,11 @@ jobs:
       - name: Restore ONNX weights
         uses: actions/download-artifact@v4
         with: { name: onnx-weights, path: models }
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.96.0
       - uses: Swatinem/rust-cache@v2
       # Parity tests: Rust encoding + ONNX inference vs the PyTorch reference.
       - name: Test
         run: cargo test --release
-      # ort's build script links the ONNX Runtime libraries into target/release/
-      # {examples,deps} and panics if those directories do not exist yet, which
-      # is the case on a fresh runner.
-      - name: Prepare target directories
-        shell: bash
-        run: mkdir -p target/release/examples target/release/deps
       - name: Build (CPU, weights embedded)
         run: cargo build --release --features embed-weights
       # End-to-end smoke test of the binary that is about to be shipped: drive
@@ -136,16 +130,10 @@ jobs:
       - name: Restore ONNX weights
         uses: actions/download-artifact@v4
         with: { name: onnx-weights, path: models }
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.96.0
       - uses: Swatinem/rust-cache@v2
       - name: Install patchelf
         run: sudo apt-get update && sudo apt-get install -y patchelf
-      # ort's build script links the ONNX Runtime libraries into target/release/
-      # {examples,deps} and panics if those directories do not exist yet, which
-      # is the case on a fresh runner.
-      - name: Prepare target directories
-        shell: bash
-        run: mkdir -p target/release/examples target/release/deps
       - name: Build (CUDA, weights embedded)
         run: cargo build --release --features cuda,embed-weights
       - name: Assemble bundle
@@ -167,14 +155,8 @@ jobs:
       - name: Restore ONNX weights
         uses: actions/download-artifact@v4
         with: { name: onnx-weights, path: models }
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.96.0
       - uses: Swatinem/rust-cache@v2
-      # ort's build script links the ONNX Runtime libraries into target/release/
-      # {examples,deps} and panics if those directories do not exist yet, which
-      # is the case on a fresh runner.
-      - name: Prepare target directories
-        shell: bash
-        run: mkdir -p target/release/examples target/release/deps
       - name: Build (CPU, weights embedded)
         run: cargo build --release --features embed-weights
       - name: Package
@@ -202,14 +184,8 @@ jobs:
       - name: Restore ONNX weights
         uses: actions/download-artifact@v4
         with: { name: onnx-weights, path: models }
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.96.0
       - uses: Swatinem/rust-cache@v2
-      # ort's build script links the ONNX Runtime libraries into target/release/
-      # {examples,deps} and panics if those directories do not exist yet, which
-      # is the case on a fresh runner.
-      - name: Prepare target directories
-        shell: bash
-        run: mkdir -p target/release/examples target/release/deps
       - name: Build (CUDA, weights embedded)
         run: cargo build --release --features cuda,embed-weights
       - name: Assemble bundle
